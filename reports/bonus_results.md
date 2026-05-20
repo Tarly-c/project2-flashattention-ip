@@ -1,0 +1,53 @@
+# Bonus Simulation Results
+
+Branch: `codex-bonus-padding-mask`
+
+This file records tracked simulation evidence for the independent bonus branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
+
+## Implemented Bonus Items
+
+- Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
+- Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
+
+## Register Additions
+
+- `0x54 VALID_LEN` is a read/write AXI-Lite register.
+- Default value is `S_LEN`.
+- The top-level testbench programs and verifies this register in the normal start/done flow.
+
+## Smoke Results
+
+Command:
+
+```bash
+./sim/run_top_e2e_smoke.sh
+```
+
+Summary from the local run on 2026-05-20:
+
+| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| AXI-Lite control regression | register-only | START, SOFT_RESET, IRQ_EN, DONE W1C, VALID_LEN | PASS | n/a | n/a | n/a | n/a | n/a |
+| Q8.8 small top E2E | S=8, D=8, BK=4, BQ=4 | VALID_LEN=8 | PASS | n/a | n/a | n/a | n/a | 0.003906 |
+| Padding mask top E2E | S=16, D=8, BK=4, BQ=4 | VALID_LEN=5 | PASS | 779 | 1152 | 256 | n/a | 0.003906 |
+| Q6.10 fixed-format top E2E | S=16, D=8, BK=4, BQ=4 | FRAC_W=10, VALID_LEN=16 | PASS | 1340 | 1536 | 256 | 0.000443 | 0.000977 |
+| Q4.12 fixed-format top E2E | S=16, D=8, BK=4, BQ=4 | FRAC_W=12, VALID_LEN=16 | PASS | 1340 | 1536 | 256 | 0.000109 | 0.000244 |
+| Q8.8 medium top E2E | S=32, D=16, BK=8, BQ=8 | VALID_LEN=32 | PASS | n/a | n/a | n/a | n/a | 0.003906 |
+
+The checker also verifies each output against the RTL fixed-point mirror. All listed smoke cases had fixed-point mirror `MaxE = 0`.
+
+## Baseline Reference
+
+The current optimized baseline branch previously produced this full vector-backed FP32 comparison:
+
+| Case | Shape | Result | FP32 MAE | FP32 MaxE |
+|---|---:|---|---:|---:|
+| Q8.8 vector-backed top E2E | S=256, D=64, BK=16, BQ=16 | PASS by checker | 0.000125 | 0.058594 |
+
+This is below the project requirement of `mean_abs_error <= 0.03` and `max_abs_error <= 0.10`.
+
+## Notes
+
+- No full score or probability matrix is stored by these bonus tests.
+- Padding mask is implemented as a pre-skip on invalid keys plus zero output rows for invalid queries.
+- Q6.10 and Q4.12 are currently bonus verification modes driven by parametrized testbench/checker paths. They do not change the preserved Q8.8 baseline behavior.
