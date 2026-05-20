@@ -17,7 +17,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E acceptance runs Q8.8, Q6.10, and Q4.12 on the same S=256,D=64 shape. This is not a runtime-selectable format register. | `reports/bonus_results.md`, full-size Q8.8 MaxE 0.003906, Q6.10 MaxE 0.000977, Q4.12 MaxE 0.000244; all cycles 269040. |
 | 6 | Dropout training mode | Not completed | No dropout path or seeded RNG has been added. | No source changes claim this item. |
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
-| 8 | AXI4-Stream interface | Not completed | The design still uses AXI4-Lite control plus AXI master/DMA data movement. | Top-level interface remains AXI-Lite + AXI master. |
+| 8 | AXI4-Stream interface | Completed as an additional stream wrapper | Adds `flash_attn_axis_top`, a separate AXI4-Stream wrapper around `flash_core`. Q rows and K/V tiles are accepted by streams, and O rows are emitted by stream. The original AXI4-Lite + AXI master/DMA top remains available. | `reports/bonus_results.md`, `bash ./sim/run_bonus_axis_stream_smoke.sh`, S=8,D=8 PASS, FP32 MaxE 0.003906. |
 | 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256. |
 | 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this bonus branch only claims padding mask and fixed-point-format bonus work. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
 
@@ -32,6 +32,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | Top E2E smoke including padding, Q6.10, Q4.12 | `sim/run_top_e2e_smoke.sh` |
 | Bonus configurable S smoke | `sim/run_bonus_sequence_smoke.sh` |
 | Bonus acceptance-scale checks | `sim/run_bonus_acceptance.sh` |
+| Bonus AXI4-Stream smoke | `sim/run_bonus_axis_stream_smoke.sh` |
 | Bonus task queue smoke | `sim/run_bonus_task_queue_smoke.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
@@ -43,6 +44,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 ./sim/run_top_compile.sh
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
+bash ./sim/run_bonus_axis_stream_smoke.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
 ```
 
@@ -78,6 +80,7 @@ This bonus branch should claim:
 - Bonus 4: Padding mask.
 - Bonus 5: Other fixed-point formats, specifically compile-time Q6.10 and Q4.12 variants.
 - Bonus 3: Compile-time configurable sequence length, evidenced by S=64 and S=128 top E2E smoke tests.
+- Bonus 8: AXI4-Stream data interface, evidenced by a stream-wrapper smoke test.
 - Bonus 9: Lightweight DMA/task queue, evidenced by a two-task queued top E2E smoke test.
 
-It should not claim Bonus 1, 2, 6, 7, or 8 yet.
+It should not claim Bonus 1, 2, 6, or 7 yet.

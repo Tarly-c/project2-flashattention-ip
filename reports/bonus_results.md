@@ -11,6 +11,7 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - Bonus 3, configurable sequence length: S_LEN is verified through independent top E2E smoke cases with S=64 and S=128.
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
 - Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
+- Bonus 8, AXI4-Stream data interface: an additional stream wrapper exposes Q/KV input streams and an O output stream.
 - Bonus 9, DMA/task queue: `TASK_COUNT` and `TASK_STRIDE_BYTES` allow one START command to execute multiple attention tasks back to back.
 
 ## Register Additions
@@ -98,6 +99,22 @@ Summary from the local run on 2026-05-20:
 | Two-task queued execution | S=8, D=8, BK=4, BQ=4 | TASK_COUNT=2, TASK_STRIDE_BYTES=128 | PASS | 887 | 1024 | 256 |
 
 This supports Bonus 9 as a lightweight chained-task mode. The testbench writes one START command and verifies that two output tensor regions are produced before DONE is observed.
+
+## AXI4-Stream Interface Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_axis_stream_smoke.sh
+```
+
+Summary from the local run on 2026-05-20:
+
+| Case | Shape | Result | Wait cycles | FP32 MAE | FP32 MaxE |
+|---|---:|---|---:|---:|---:|
+| AXI4-Stream smoke | S=8, D=8, BK=4, BQ=4 | PASS | 563 | 0.001770 | 0.003906 |
+
+The AXI4-Stream wrapper stores only the current Q row, current K/V tile, and current O row. The original AXI4-Lite + AXI master/DMA top remains unchanged.
 
 ## Baseline Reference
 
