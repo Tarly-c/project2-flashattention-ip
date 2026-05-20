@@ -8,6 +8,7 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 
 ## Implemented Bonus Items
 
+- Bonus 3, configurable sequence length: S_LEN is verified through independent top E2E smoke cases with S=64 and S=128.
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
 - Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
 
@@ -37,6 +38,23 @@ Summary from the local run on 2026-05-20:
 | Q8.8 medium top E2E | S=32, D=16, BK=8, BQ=8 | VALID_LEN=32 | PASS | 4684 | 6144 | 1024 | 0.001770 | 0.003906 |
 
 The checker also verifies each output against the RTL fixed-point mirror. All listed smoke cases had fixed-point mirror `MaxE = 0`.
+
+## Configurable Sequence Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_sequence_smoke.sh
+```
+
+Summary from the local run on 2026-05-20:
+
+| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| Configurable S smoke | S=64, D=16, BK=8, BQ=16 | VALID_LEN=64 | PASS | 14960 | 12288 | 2048 | 0.001732 | 0.003906 |
+| Configurable S smoke | S=128, D=16, BK=8, BQ=16 | VALID_LEN=128 | PASS | 53536 | 40960 | 4096 | 0.001623 | 0.003906 |
+
+This supports the Bonus 3 claim as compile-time configurable S_LEN. It does not claim a full S=512, D=64 run.
 
 ## Baseline Reference
 
