@@ -4,6 +4,8 @@ Branch: `codex-bonus-padding-mask`
 
 This file records tracked simulation evidence for the independent bonus branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
 
+For the item-by-item optional bonus checklist, see `reports/bonus_completion_matrix.md`.
+
 ## Implemented Bonus Items
 
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
