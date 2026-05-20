@@ -253,7 +253,24 @@ def report(name, got, expected, frac_w=8):
         f"got={int(got[worst])} hex={to_hex16(got[worst])} "
         f"expected={int(expected[worst])} hex={to_hex16(expected[worst])}"
     )
-    return max_int
+    scale = float(1 << frac_w)
+    return {
+        "mae": mae_int / scale,
+        "maxe": max_int / scale,
+        "max_int": max_int,
+    }
+
+
+def enforce_thresholds(name, stats, max_mae=None, max_maxe=None):
+    failed = False
+    if max_mae is not None and stats["mae"] > max_mae:
+        print(f"FAIL {name}: MAE {stats['mae']:.6f} exceeded limit {max_mae:.6f}")
+        failed = True
+    if max_maxe is not None and stats["maxe"] > max_maxe:
+        print(f"FAIL {name}: MaxE {stats['maxe']:.6f} exceeded limit {max_maxe:.6f}")
+        failed = True
+    if failed:
+        raise SystemExit(1)
 
 
 def main():
@@ -268,6 +285,8 @@ def main():
     parser.add_argument("--valid-len", type=int)
     parser.add_argument("--noncausal", action="store_true")
     parser.add_argument("--check-fp32", action="store_true")
+    parser.add_argument("--max-mae", type=float, help="Optional FP32 MAE acceptance limit")
+    parser.add_argument("--max-maxe", type=float, help="Optional FP32 MaxE acceptance limit")
     parser.add_argument("--q-hex", help="Optional Q input vector hex file")
     parser.add_argument("--k-hex", help="Optional K input vector hex file")
     parser.add_argument("--v-hex", help="Optional V input vector hex file")
@@ -290,8 +309,8 @@ def main():
         valid_len=args.valid_len,
         frac_w=args.frac_w,
     )
-    max_int = report("RTL output vs RTL fixed-point mirror", got, expected_rtl, frac_w=args.frac_w)
-    if max_int != 0:
+    rtl_stats = report("RTL output vs RTL fixed-point mirror", got, expected_rtl, frac_w=args.frac_w)
+    if rtl_stats["max_int"] != 0:
         raise SystemExit(1)
 
     if args.golden_hex:
@@ -300,7 +319,8 @@ def main():
 
     if args.check_fp32:
         expected_fp32 = fp32_expected(q, k, v, causal=causal, valid_len=args.valid_len, frac_w=args.frac_w)
-        report("RTL output vs FP32 softmax golden", got, expected_fp32, frac_w=args.frac_w)
+        fp32_stats = report("RTL output vs FP32 softmax golden", got, expected_fp32, frac_w=args.frac_w)
+        enforce_thresholds("RTL output vs FP32 softmax golden", fp32_stats, args.max_mae, args.max_maxe)
 
 
 if __name__ == "__main__":

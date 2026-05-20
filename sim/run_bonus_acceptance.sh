@@ -55,7 +55,9 @@ check_output() {
         --frac-w "$frac_w" \
         --softmax-frac 16 \
         --valid-len "$valid_len" \
-        --check-fp32
+        --check-fp32 \
+        --max-mae 0.03 \
+        --max-maxe 0.10
 }
 
 run_case() {

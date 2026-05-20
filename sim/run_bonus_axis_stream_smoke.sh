@@ -47,6 +47,8 @@ python "$ROOT/model/check_top_e2e_output.py" \
     --frac-w 8 \
     --softmax-frac 16 \
     --valid-len 8 \
-    --check-fp32
+    --check-fp32 \
+    --max-mae 0.03 \
+    --max-maxe 0.10
 
 echo "Bonus AXI4-Stream smoke passed."

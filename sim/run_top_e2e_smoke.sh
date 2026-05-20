@@ -57,6 +57,8 @@ check_output() {
         --softmax-frac "$softmax_frac" \
         --valid-len "$valid_len" \
         --check-fp32 \
+        --max-mae 0.03 \
+        --max-maxe 0.10 \
         "$@"
 }
 

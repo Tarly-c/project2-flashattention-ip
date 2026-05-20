@@ -126,6 +126,8 @@ The current optimized baseline branch previously produced this full vector-backe
 
 This is below the project requirement of `mean_abs_error <= 0.03` and `max_abs_error <= 0.10`.
 
+The output checker now accepts `--max-mae 0.03 --max-maxe 0.10` and exits with failure if the FP32 comparison exceeds the project thresholds. The top-level and bonus simulation scripts pass these limits into the checker, so future regressions are treated as test failures instead of manual log inspection.
+
 ## Notes
 
 - No full score or probability matrix is stored by these bonus tests.
