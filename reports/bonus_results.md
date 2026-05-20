@@ -11,12 +11,16 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - Bonus 3, configurable sequence length: S_LEN is verified through independent top E2E smoke cases with S=64 and S=128.
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
 - Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
+- Bonus 9, DMA/task queue: `TASK_COUNT` and `TASK_STRIDE_BYTES` allow one START command to execute multiple attention tasks back to back.
 
 ## Register Additions
 
 - `0x54 VALID_LEN` is a read/write AXI-Lite register.
 - Default value is `S_LEN`.
 - The top-level testbench programs and verifies this register in the normal start/done flow.
+- `0x58 TASK_COUNT` is a read/write AXI-Lite register, default `1`.
+- `0x5C TASK_STRIDE_BYTES` is a read/write AXI-Lite register, default `S_LEN * D_MODEL * 2`.
+- For `TASK_COUNT > 1`, Q/K/V/O base addresses are advanced by `TASK_STRIDE_BYTES` after each task, and STATUS.DONE is set only after the final task drains.
 
 ## Smoke Results
 
@@ -78,6 +82,22 @@ Summary from the local run on 2026-05-20:
 All acceptance-scale cases also matched the RTL fixed-point mirror with `MaxE = 0`.
 
 The `S=512,D=16` case supports longer-sequence configurability, but it is not subject to the baseline `S=256,D=64 < 300k cycles` target. The full-size Q8.8/Q6.10/Q4.12 comparison uses the baseline attention shape and shows that extra fractional bits reduce FP32 output error without changing the observed cycle and byte counts.
+
+## Task Queue Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_task_queue_smoke.sh
+```
+
+Summary from the local run on 2026-05-20:
+
+| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES |
+|---|---:|---|---|---:|---:|---:|
+| Two-task queued execution | S=8, D=8, BK=4, BQ=4 | TASK_COUNT=2, TASK_STRIDE_BYTES=128 | PASS | 887 | 1024 | 256 |
+
+This supports Bonus 9 as a lightweight chained-task mode. The testbench writes one START command and verifies that two output tensor regions are produced before DONE is observed.
 
 ## Baseline Reference
 
