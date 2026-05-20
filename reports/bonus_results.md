@@ -28,11 +28,11 @@ Summary from the local run on 2026-05-20:
 | Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
 |---|---:|---|---|---:|---:|---:|---:|---:|
 | AXI-Lite control regression | register-only | START, SOFT_RESET, IRQ_EN, DONE W1C, VALID_LEN | PASS | n/a | n/a | n/a | n/a | n/a |
-| Q8.8 small top E2E | S=8, D=8, BK=4, BQ=4 | VALID_LEN=8 | PASS | n/a | n/a | n/a | n/a | 0.003906 |
+| Q8.8 small top E2E | S=8, D=8, BK=4, BQ=16 | VALID_LEN=8 | PASS | 432 | 384 | 128 | 0.001770 | 0.003906 |
 | Padding mask top E2E | S=16, D=8, BK=4, BQ=4 | VALID_LEN=5 | PASS | 779 | 1152 | 256 | n/a | 0.003906 |
 | Q6.10 fixed-format top E2E | S=16, D=8, BK=4, BQ=4 | FRAC_W=10, VALID_LEN=16 | PASS | 1340 | 1536 | 256 | 0.000443 | 0.000977 |
 | Q4.12 fixed-format top E2E | S=16, D=8, BK=4, BQ=4 | FRAC_W=12, VALID_LEN=16 | PASS | 1340 | 1536 | 256 | 0.000109 | 0.000244 |
-| Q8.8 medium top E2E | S=32, D=16, BK=8, BQ=8 | VALID_LEN=32 | PASS | n/a | n/a | n/a | n/a | 0.003906 |
+| Q8.8 medium top E2E | S=32, D=16, BK=8, BQ=8 | VALID_LEN=32 | PASS | 4684 | 6144 | 1024 | 0.001770 | 0.003906 |
 
 The checker also verifies each output against the RTL fixed-point mirror. All listed smoke cases had fixed-point mirror `MaxE = 0`.
 
