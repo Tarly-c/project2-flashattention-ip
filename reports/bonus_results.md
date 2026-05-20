@@ -56,6 +56,29 @@ Summary from the local run on 2026-05-20:
 
 This supports the Bonus 3 claim as compile-time configurable S_LEN. It does not claim a full S=512, D=64 run.
 
+## Acceptance-Scale Bonus Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_acceptance.sh
+```
+
+Summary from the local run on 2026-05-20:
+
+| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| Full-size padding mask | S=256, D=64, BK=16, BQ=16 | VALID_LEN=128 | PASS | 155880 | 442368 | 32768 | 0.000785 | 0.003906 |
+| Full-size padding corner | S=256, D=64, BK=16, BQ=16 | VALID_LEN=1 | PASS | 39555 | 98304 | 32768 | 0.000000 | 0.000000 |
+| Full-size Q8.8 reference | S=256, D=64, BK=16, BQ=16 | FRAC_W=8 | PASS | 269040 | 589824 | 32768 | 0.001110 | 0.003906 |
+| Full-size Q6.10 | S=256, D=64, BK=16, BQ=16 | FRAC_W=10 | PASS | 269040 | 589824 | 32768 | 0.000435 | 0.000977 |
+| Full-size Q4.12 | S=256, D=64, BK=16, BQ=16 | FRAC_W=12 | PASS | 269040 | 589824 | 32768 | 0.000115 | 0.000244 |
+| Longer sequence | S=512, D=16, BK=8, BQ=16 | VALID_LEN=512 | PASS | 780928 | 557056 | 16384 | 0.000654 | 0.003906 |
+
+All acceptance-scale cases also matched the RTL fixed-point mirror with `MaxE = 0`.
+
+The `S=512,D=16` case supports longer-sequence configurability, but it is not subject to the baseline `S=256,D=64 < 300k cycles` target. The full-size Q8.8/Q6.10/Q4.12 comparison uses the baseline attention shape and shows that extra fractional bits reduce FP32 output error without changing the observed cycle and byte counts.
+
 ## Baseline Reference
 
 The current optimized baseline branch previously produced this full vector-backed FP32 comparison:

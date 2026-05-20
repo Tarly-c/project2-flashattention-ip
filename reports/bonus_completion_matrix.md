@@ -12,9 +12,9 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 |---:|---|---|---|---|
 | 1 | BF16/FP16 attention | Not completed | No BF16/FP16 datapath or floating-point exp/reciprocal hardware has been added. | No source changes claim this item. |
 | 2 | Multi-head support | Not completed | The design remains single batch, single head. | Baseline/top tests still instantiate one attention task. |
-| 3 | Longer sequence or configurable S | Completed for compile-time configurable S | Adds an independent top E2E smoke script for S=64 and S=128 using the same AXI-Lite/DMA flow and output checker. This does not claim a full S=512, D=64 run. | `reports/bonus_results.md`, `bash ./sim/run_bonus_sequence_smoke.sh`, S=64 PASS with FP32 MaxE 0.003906, S=128 PASS with FP32 MaxE 0.003906. |
-| 4 | Padding mask | Completed | Adds `VALID_LEN` control and masks invalid tokens while preserving causal behavior. Invalid query rows are zeroed. | `reports/bonus_results.md`, padding smoke `S=16,D=8,VALID_LEN=5`, PASS, cycles 779, RD_BYTES 1152, WR_BYTES 256, FP32 MaxE 0.003906. |
-| 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E smoke runs both modes through the existing AXI-Lite/DMA flow. This is not a runtime-selectable format register. | `reports/bonus_results.md`, Q6.10 PASS with MAE 0.000443 / MaxE 0.000977, Q4.12 PASS with MAE 0.000109 / MaxE 0.000244. |
+| 3 | Longer sequence or configurable S | Completed for compile-time configurable S | Adds independent top E2E smoke and acceptance scripts. Evidence includes S=64, S=128, and S=512 variants using the same AXI-Lite/DMA flow and output checker. This does not claim a full S=512, D=64 run. | `reports/bonus_results.md`, `bash ./sim/run_bonus_acceptance.sh`, S=512,D=16 PASS, cycles 780928, RD_BYTES 557056, WR_BYTES 16384, FP32 MaxE 0.003906. |
+| 4 | Padding mask | Completed | Adds `VALID_LEN` control and masks invalid tokens while preserving causal behavior. Invalid query rows are zeroed. | `reports/bonus_results.md`, full-size S=256,D=64 padding cases: VALID_LEN=128 PASS, cycles 155880, FP32 MaxE 0.003906; VALID_LEN=1 PASS, cycles 39555, FP32 MaxE 0.000000. |
+| 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E acceptance runs Q8.8, Q6.10, and Q4.12 on the same S=256,D=64 shape. This is not a runtime-selectable format register. | `reports/bonus_results.md`, full-size Q8.8 MaxE 0.003906, Q6.10 MaxE 0.000977, Q4.12 MaxE 0.000244; all cycles 269040. |
 | 6 | Dropout training mode | Not completed | No dropout path or seeded RNG has been added. | No source changes claim this item. |
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
 | 8 | AXI4-Stream interface | Not completed | The design still uses AXI4-Lite control plus AXI master/DMA data movement. | Top-level interface remains AXI-Lite + AXI master. |
@@ -31,6 +31,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | AXI-Lite register regression | `tb/sv/tb_axi_lite_regs_ctrl.sv` |
 | Top E2E smoke including padding, Q6.10, Q4.12 | `sim/run_top_e2e_smoke.sh` |
 | Bonus configurable S smoke | `sim/run_bonus_sequence_smoke.sh` |
+| Bonus acceptance-scale checks | `sim/run_bonus_acceptance.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
 
@@ -40,9 +41,24 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 ./sim/run_top_e2e_smoke.sh
 ./sim/run_top_compile.sh
 bash ./sim/run_bonus_sequence_smoke.sh
+bash ./sim/run_bonus_acceptance.sh
 ```
 
-Both commands passed locally on 2026-05-20 before this report was committed.
+These commands passed locally on 2026-05-20 before this report was committed.
+
+## Backend/PPA Strategy
+
+Baseline should be synthesized and reported separately because it is the required scoring configuration. The bonus branch should be treated as one independent integrated bonus version, not as nine separate backend projects.
+
+Recommended backend reporting:
+
+| Backend run | Required? | Purpose |
+|---|---|---|
+| Baseline S=256,D=64,Q8.8 | Required | Main Genus frequency, area, cycles, RD_BYTES, and WR_BYTES evidence. |
+| Bonus integrated S=256,D=64,Q8.8 with padding/task-queue features enabled if present | Strongly recommended | Shows the bonus RTL additions do not break area/timing. |
+| Bonus S=512 representative config | Optional | Useful if time permits, to quantify longer-sequence area impact. |
+
+Q6.10 and Q4.12 are compile-time fixed-point variants. They need separate simulation/error evidence, but they do not require nine independent full backend flows unless the final implementation creates materially different RTL for each mode.
 
 ## Commit Evidence
 
