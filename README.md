@@ -84,9 +84,10 @@ New registers:
 
 Smoke evidence:
 
-| Case | Result | Cycles | RD_BYTES | WR_BYTES |
-|---|---|---:|---:|---:|
-| `S=8,D=8,TASK_COUNT=2` | PASS | 887 | 1024 | 256 |
+| Case | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
+|---|---|---:|---:|---:|---:|---:|
+| `S=8,D=8,TASK_COUNT=2` | PASS | 887 | 1024 | 256 | n/a | n/a |
+| `S=256,D=64,TASK_COUNT=2`, random vectors | PASS | 538083 | 1179648 | 65536 | 0.000125 | 0.058594 |
 
 ## Verification Commands
 
@@ -103,6 +104,7 @@ Bonus-specific checks:
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 ```
 
 The committed reports contain summarized evidence:

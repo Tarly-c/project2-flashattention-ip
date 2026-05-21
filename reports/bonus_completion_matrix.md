@@ -18,7 +18,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | 6 | Dropout training mode | Not completed | No dropout path or seeded RNG has been added. | No source changes claim this item. |
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
 | 8 | AXI4-Stream interface | Not completed | The design still uses AXI4-Lite control plus AXI master/DMA data movement. | Top-level interface remains AXI-Lite + AXI master. |
-| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256. |
+| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256; `bash ./sim/run_bonus_task_queue_fullsize.sh`, S=256,D=64,TASK_COUNT=2 random-vector PASS, cycles 538083, RD_BYTES 1179648, WR_BYTES 65536, FP32 MaxE 0.058594 per task. |
 | 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this stable bonus branch only claims Bonus #3, #4, #5, and #9. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
 
 ## Evidence Index
@@ -33,6 +33,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | Bonus configurable S smoke | `sim/run_bonus_sequence_smoke.sh` |
 | Bonus acceptance-scale checks | `sim/run_bonus_acceptance.sh` |
 | Bonus task queue smoke | `sim/run_bonus_task_queue_smoke.sh` |
+| Bonus full-size random task queue | `sim/run_bonus_task_queue_fullsize.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
 
@@ -44,9 +45,10 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 ```
 
-These commands passed locally on 2026-05-20 before this report was committed.
+These commands passed locally on 2026-05-20 and 2026-05-21 before this report was committed.
 
 ## Backend/PPA Strategy
 
