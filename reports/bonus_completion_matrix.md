@@ -17,8 +17,8 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E acceptance runs Q8.8, Q6.10, and Q4.12 on the same S=256,D=64 shape. This is not a runtime-selectable format register. | `reports/bonus_results.md`, full-size Q8.8 MaxE 0.003906, Q6.10 MaxE 0.000977, Q4.12 MaxE 0.000244; all cycles 269040. |
 | 6 | Dropout training mode | Not completed | No dropout path or seeded RNG has been added. | No source changes claim this item. |
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
-| 8 | AXI4-Stream interface | Completed as an additional stream wrapper | Adds `flash_attn_axis_top`, a separate AXI4-Stream wrapper around `flash_core`. Q rows and K/V tiles are accepted by streams, and O rows are emitted by stream. The original AXI4-Lite + AXI master/DMA top remains available. | `reports/bonus_results.md`, `bash ./sim/run_bonus_axis_stream_smoke.sh`, S=8,D=8 PASS, FP32 MaxE 0.003906. |
-| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256. |
+| 8 | AXI4-Stream interface | Completed as an additional stream wrapper | Adds `flash_attn_axis_top`, a separate AXI4-Stream wrapper around `flash_core`. Q rows and K/V tiles are accepted by streams, and O rows are emitted by stream. The original AXI4-Lite + AXI master/DMA top remains available. | `reports/bonus_results.md`, `bash ./sim/run_bonus_axis_stream_smoke.sh`, S=8,D=8 PASS, FP32 MaxE 0.003906; `bash ./sim/run_bonus_axis_stream_fullsize.sh`, S=256,D=64 random-vector PASS, wait_cycles 480721, FP32 MaxE 0.058594. |
+| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256; `bash ./sim/run_bonus_task_queue_fullsize.sh`, S=256,D=64,TASK_COUNT=2 random-vector PASS, cycles 538083, RD_BYTES 1179648, WR_BYTES 65536, FP32 MaxE 0.058594 per task. |
 | 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this integrated bonus branch only claims Bonus #3, #4, #5, #8, and #9. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
 
 ## Evidence Index
@@ -33,7 +33,9 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | Bonus configurable S smoke | `sim/run_bonus_sequence_smoke.sh` |
 | Bonus acceptance-scale checks | `sim/run_bonus_acceptance.sh` |
 | Bonus AXI4-Stream smoke | `sim/run_bonus_axis_stream_smoke.sh` |
+| Bonus full-size random AXI4-Stream | `sim/run_bonus_axis_stream_fullsize.sh` |
 | Bonus task queue smoke | `sim/run_bonus_task_queue_smoke.sh` |
+| Bonus full-size random task queue | `sim/run_bonus_task_queue_fullsize.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
 
@@ -45,10 +47,12 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
 bash ./sim/run_bonus_axis_stream_smoke.sh
+bash ./sim/run_bonus_axis_stream_fullsize.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 ```
 
-These commands passed locally on 2026-05-20 before this report was committed.
+These commands passed locally on 2026-05-20 and 2026-05-21 before this report was committed.
 
 ## Backend/PPA Strategy
 

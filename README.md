@@ -29,6 +29,7 @@ The required AXI4-Lite + AXI master/DMA top remains available as `flash_attn_top
 | `rtl/top/flash_attn_axis_top.sv` | AXI4-Stream wrapper around `flash_core`. |
 | `tb/sv/tb_flash_attn_axis_top_smoke.sv` | Stream-interface smoke testbench. |
 | `sim/run_bonus_axis_stream_smoke.sh` | Compile, simulate, and check the stream wrapper output. |
+| `sim/run_bonus_axis_stream_fullsize.sh` | Full-size random-vector stream wrapper check. |
 | `README_bonus_axi_stream.md` | Detailed AXI4-Stream interface and verification note. |
 
 ## Verification Commands
@@ -38,6 +39,7 @@ Quick baseline-plus-bonus sanity:
 ```bash
 ./sim/run_top_e2e_smoke.sh
 bash ./sim/run_bonus_axis_stream_smoke.sh
+bash ./sim/run_bonus_axis_stream_fullsize.sh
 ```
 
 Stable bonus evidence:
@@ -46,6 +48,7 @@ Stable bonus evidence:
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 ```
 
 The Python checker now supports threshold gates:
@@ -61,7 +64,8 @@ These limits match the project requirement and make simulations fail if the FP32
 | Case | Shape | Result | FP32 MAE | FP32 MaxE |
 |---|---:|---|---:|---:|
 | AXI4-Stream smoke | `S=8,D=8,BK=4,BQ=4` | PASS | 0.001770 | 0.003906 |
-| Full random-vector baseline check | `S=256,D=64,BK=16,BQ=16` | PASS | 0.000125 | 0.058594 |
+| AXI4-Stream full random-vector check | `S=256,D=64,BK=16,BQ=16` | PASS | 0.000125 | 0.058594 |
+| DMA task queue full random-vector check | `S=256,D=64,BK=16,BQ=16,TASK_COUNT=2` | PASS | 0.000125 per task | 0.058594 per task |
 
 The full random-vector result is below the required thresholds `mean_abs_error <= 0.03` and `max_abs_error <= 0.10`.
 
