@@ -2,6 +2,8 @@
 
 Branch: `codex-bonus-3-4-5-9-stable`
 
+This file describes the inherited Bonus #3/#4/#5/#9 feature set. In this branch, those features are further extended by Bonus #8 AXI4-Stream support. For the full `codex-bonus-axi-stream` branch map, see `README.md` and `README_bonus_axi_stream.md`.
+
 This branch is an independent bonus version based on the optimized baseline branch. It preserves the baseline AXI4-Lite + AXI master/DMA execution path while adding four optional bonus features:
 
 - Bonus #3: compile-time configurable / longer sequence length evidence.

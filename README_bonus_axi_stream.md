@@ -4,6 +4,8 @@ Branch: `codex-bonus-axi-stream`
 
 This branch extends the stable bonus branch `codex-bonus-3-4-5-9-stable` with Bonus #8: an AXI4-Stream data interface. The original AXI4-Lite + AXI master/DMA top remains available as `flash_attn_top`; the stream version is provided as an additional wrapper, not as a replacement.
 
+For the branch-level map and cumulative bonus scope, see `README.md`. This file focuses only on the AXI4-Stream wrapper.
+
 ## Added Module
 
 | File | Purpose |
@@ -57,6 +59,7 @@ The test also checks:
 - O stream row `TLAST`.
 - Causal row-0 corner: `O[0] == V[0]`.
 - Full output against the RTL fixed-point mirror via `model/check_top_e2e_output.py`.
+- FP32 acceptance thresholds through `--max-mae 0.03 --max-maxe 0.10`.
 
 ## Scope
 
