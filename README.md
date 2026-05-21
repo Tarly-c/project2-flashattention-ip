@@ -2,6 +2,8 @@
 
 Branch: `codex-bonus-3-4-5-9-stable`
 
+This is the preferred stable bonus branch for Bonus #3, #4, #5, and #9. It supersedes the earlier checkpoint branch `codex-bonus-padding-mask` and remains separate from the required baseline branch.
+
 This branch is an independent bonus version based on the optimized baseline branch. It preserves the baseline AXI4-Lite + AXI master/DMA execution path while adding four optional bonus features:
 
 - Bonus #3: compile-time configurable / longer sequence length evidence.
@@ -10,6 +12,17 @@ This branch is an independent bonus version based on the optimized baseline bran
 - Bonus #9: lightweight chained DMA/task queue mode.
 
 The preserved baseline branch remains separate and should still be used for the required baseline evaluation.
+
+## Branch Relationship
+
+| Need | Branch |
+|---|---|
+| Required baseline evaluation | `main` or `codex-bq16-performance-baseline` |
+| Bonus #3/#4/#5/#9 stable evaluation | `codex-bonus-3-4-5-9-stable` |
+| Bonus #8 AXI4-Stream extension | `codex-bonus-axi-stream` |
+| Earlier bonus checkpoint | `codex-bonus-padding-mask` |
+
+Do not evaluate this branch as Bonus #8; use `codex-bonus-axi-stream` for the AXI4-Stream wrapper.
 
 ## Implemented Bonus Features
 

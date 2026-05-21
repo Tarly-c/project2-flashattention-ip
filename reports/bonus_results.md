@@ -1,8 +1,8 @@
 # Bonus Simulation Results
 
-Branch: `codex-bonus-padding-mask`
+Branch: `codex-bonus-3-4-5-9-stable`
 
-This file records tracked simulation evidence for the independent bonus branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
+This file records tracked simulation evidence for the stable Bonus #3/#4/#5/#9 branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
 
 For the item-by-item optional bonus checklist, see `reports/bonus_completion_matrix.md`.
 

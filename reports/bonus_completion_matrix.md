@@ -1,6 +1,6 @@
 # Optional Bonus Completion Matrix
 
-Branch: `codex-bonus-padding-mask`
+Branch: `codex-bonus-3-4-5-9-stable`
 
 This report answers the submission requirement: optional bonus items must be listed one by one, with completion status and evidence by result, log summary, or report reference.
 
@@ -19,7 +19,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
 | 8 | AXI4-Stream interface | Not completed | The design still uses AXI4-Lite control plus AXI master/DMA data movement. | Top-level interface remains AXI-Lite + AXI master. |
 | 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256. |
-| 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this bonus branch only claims padding mask and fixed-point-format bonus work. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
+| 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this stable bonus branch only claims Bonus #3, #4, #5, and #9. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
 
 ## Evidence Index
 
