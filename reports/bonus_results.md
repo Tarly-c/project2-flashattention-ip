@@ -1,6 +1,6 @@
 # Bonus Simulation Results
 
-Branch: `codex-bonus-padding-mask`
+Branch: `codex-bonus-dropout`
 
 This file records tracked simulation evidence for the independent bonus branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
 
@@ -11,6 +11,7 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - Bonus 3, configurable sequence length: S_LEN is verified through independent top E2E smoke cases with S=64 and S=128.
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
 - Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
+- Bonus 6, dropout training mode: deterministic post-softmax dropout with seeded mask and inverted scaling.
 - Bonus 8, AXI4-Stream data interface: an additional stream wrapper exposes Q/KV input streams and an O output stream.
 - Bonus 9, DMA/task queue: `TASK_COUNT` and `TASK_STRIDE_BYTES` allow one START command to execute multiple attention tasks back to back.
 
@@ -22,6 +23,9 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - `0x58 TASK_COUNT` is a read/write AXI-Lite register, default `1`.
 - `0x5C TASK_STRIDE_BYTES` is a read/write AXI-Lite register, default `S_LEN * D_MODEL * 2`.
 - For `TASK_COUNT > 1`, Q/K/V/O base addresses are advanced by `TASK_STRIDE_BYTES` after each task, and STATUS.DONE is set only after the final task drains.
+- `0x60 DROPOUT_CFG` is a read/write AXI-Lite register. bit0 enables dropout, and bits `[31:16]` hold the 16-bit keep/drop threshold.
+- `0x64 DROPOUT_SEED` is a read/write AXI-Lite register. bits `[15:0]` seed the deterministic mask generator.
+- `0x68 DROPOUT_SCALE` is a read/write AXI-Lite register. bits `[15:0]` hold the Q8.8 inverted dropout scale.
 
 ## Smoke Results
 
@@ -116,6 +120,33 @@ Summary from the local run on 2026-05-20:
 
 The AXI4-Stream wrapper stores only the current Q row, current K/V tile, and current O row. The original AXI4-Lite + AXI master/DMA top remains unchanged.
 
+## Dropout Training Mode Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_dropout_smoke.sh
+RUN_FULL=1 bash ./sim/run_bonus_dropout_smoke.sh
+```
+
+Configuration:
+
+| Field | Value | Meaning |
+|---|---:|---|
+| `DROPOUT_THRESHOLD` | `16384` | Drop if `rand16 < threshold`, about 25%. |
+| `DROPOUT_SEED` | `0x1234` | Reproducible deterministic mask seed. |
+| `DROPOUT_SCALE_Q8_8` | `341` | Q8.8 approximation of `1 / (1 - 0.25)`. |
+
+Summary from local runs on 2026-05-22:
+
+| Case | Shape | Result | Cycles | RD_BYTES | WR_BYTES | Mask kept/dropped | RTL mirror MaxE | FP32 dropout MAE | FP32 dropout MaxE |
+|---|---:|---|---:|---:|---:|---|---:|---:|---:|
+| Dropout small bitexact | S=8,D=8,BK=4,BQ=4 | PASS | 443 | 512 | 128 | 30 / 6 | 0.000000 | 0.002625 | 0.007812 |
+| Dropout medium | S=32,D=16,BK=8,BQ=8 | PASS | 4685 | 6144 | 1024 | 396 / 132 | 0.000000 | 0.001793 | 0.003906 |
+| Dropout full random-vector | S=256,D=64,BK=16,BQ=16 | PASS | 269041 | 589824 | 32768 | 24672 / 8224 | 0.000000 | 0.001412 | 0.042969 |
+
+Dropout is applied after the online softmax weight is produced and before the V accumulator update. The online softmax denominator is not renormalized, matching standard inverted-dropout training semantics. The mask is deterministic for verification: it is generated from `(query_index, key_index, seed)` and therefore reproducible across RTL and Python.
+
 ## Baseline Reference
 
 The current optimized baseline branch previously produced this full vector-backed FP32 comparison:
@@ -133,3 +164,4 @@ The output checker now accepts `--max-mae 0.03 --max-maxe 0.10` and exits with f
 - No full score or probability matrix is stored by these bonus tests.
 - Padding mask is implemented as a pre-skip on invalid keys plus zero output rows for invalid queries.
 - Q6.10 and Q4.12 are currently bonus verification modes driven by parametrized testbench/checker paths. They do not change the preserved Q8.8 baseline behavior.
+- Dropout mode is disabled by default, so the baseline and other bonus tests preserve their existing numerical behavior unless the new dropout registers are programmed.
