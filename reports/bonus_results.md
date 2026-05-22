@@ -2,12 +2,13 @@
 
 Branch: `codex-bonus-integrated`
 
-This file records tracked simulation evidence for the independent integrated bonus branch containing Bonus #3/#4/#5/#6/#8/#9. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
+This file records tracked simulation evidence for the independent integrated bonus branch containing Bonus #2/#3/#4/#5/#6/#8/#9. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
 
 For the item-by-item optional bonus checklist, see `reports/bonus_completion_matrix.md`.
 
 ## Implemented Bonus Items
 
+- Bonus 2, multi-head support: `HEAD_COUNT` and `HEAD_STRIDE_BYTES` run multiple heads sequentially.
 - Bonus 3, configurable sequence length: S_LEN is verified through independent top E2E smoke cases with S=64 and S=128.
 - Bonus 4, padding mask: `VALID_LEN <= S_LEN` masks invalid K/V tokens and zeroes invalid output rows.
 - Bonus 5, additional fixed-point formats: Q6.10 and Q4.12 smoke regressions reuse the same top-level AXI-Lite/DMA flow.
@@ -26,6 +27,8 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - `0x60 DROPOUT_CFG` is a read/write AXI-Lite register. bit0 enables dropout, and bits `[31:16]` hold the 16-bit keep/drop threshold.
 - `0x64 DROPOUT_SEED` is a read/write AXI-Lite register. bits `[15:0]` seed the deterministic mask generator.
 - `0x68 DROPOUT_SCALE` is a read/write AXI-Lite register. bits `[15:0]` hold the Q8.8 inverted dropout scale.
+- `0x6C HEAD_COUNT` is a read/write AXI-Lite register, default `1`.
+- `0x70 HEAD_STRIDE_BYTES` is a read/write AXI-Lite register, default `S_LEN * D_MODEL * 2`.
 
 ## Smoke Results
 
@@ -44,6 +47,7 @@ Summary from the local integrated run on 2026-05-22:
 | Configurable sequence smoke | PASS | S=64 and S=128. |
 | AXI4-Stream smoke | PASS | S=8,D=8 stream wrapper. |
 | Task queue smoke | PASS | S=8,D=8,TASK_COUNT=2. |
+| Multi-head smoke | PASS | H=4 and H=8 small bitexact checks. |
 | Dropout smoke | PASS | Small bitexact and S=32,D=16 dropout checks. |
 
 Command:
@@ -124,6 +128,23 @@ Summary from the local runs on 2026-05-20 and 2026-05-21:
 This supports Bonus 9 as a lightweight chained-task mode. The testbench writes one START command and verifies that two output tensor regions are produced before DONE is observed. The full-size random-vector run splits the combined output into task 0 and task 1 tensors and checks both against the FP32 golden thresholds `MAE <= 0.03` and `MaxE <= 0.10`.
 
 The full-size task-queue testbench allocates non-overlapping Q/K/V/O memory regions large enough for all queued tasks before applying each per-task stride. This prevents test memory aliasing between the second Q tensor and the first K tensor.
+
+## Multi-Head Results
+
+Command:
+
+```bash
+bash ./sim/run_bonus_multi_head_smoke.sh
+```
+
+Summary from the local run on 2026-05-22:
+
+| Case | Shape | Result | Cycles | RD_BYTES | WR_BYTES |
+|---|---:|---|---:|---:|---:|
+| Sequential multi-head | S=8,D=8,BK=4,BQ=4,H=4 | PASS bitexact | 1775 | 2048 | 512 |
+| Sequential multi-head | S=8,D=8,BK=4,BQ=4,H=8 | PASS bitexact | 3551 | 4096 | 1024 |
+
+This supports Bonus 2 as a sequential multi-head mode. The implementation reuses the existing single-head `flash_core` and advances Q/K/V/O addresses by `HEAD_STRIDE_BYTES` for each head. It is intentionally not a parallel multi-head array, so cycles and bytes scale roughly linearly with `HEAD_COUNT`.
 
 ## AXI4-Stream Interface Results
 

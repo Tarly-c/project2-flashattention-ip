@@ -11,7 +11,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | # | Bonus item | Status | What is implemented in this branch | Evidence |
 |---:|---|---|---|---|
 | 1 | BF16/FP16 attention | Not completed | No BF16/FP16 datapath or floating-point exp/reciprocal hardware has been added. | No source changes claim this item. |
-| 2 | Multi-head support | Not completed | The design remains single batch, single head. | Baseline/top tests still instantiate one attention task. |
+| 2 | Multi-head support | Completed as sequential H=4/H=8 mode | Adds `HEAD_COUNT` and `HEAD_STRIDE_BYTES` AXI-Lite registers. The top-level runner executes heads sequentially by advancing Q/K/V/O base addresses by `HEAD_STRIDE_BYTES` while reusing the existing single-head core. | `reports/bonus_results.md`, `bash ./sim/run_bonus_multi_head_smoke.sh`, H=4 PASS cycles 1775 RD_BYTES 2048 WR_BYTES 512; H=8 PASS cycles 3551 RD_BYTES 4096 WR_BYTES 1024. |
 | 3 | Longer sequence or configurable S | Completed for compile-time configurable S | Adds independent top E2E smoke and acceptance scripts. Evidence includes S=64, S=128, and S=512 variants using the same AXI-Lite/DMA flow and output checker. This does not claim a full S=512, D=64 run. | `reports/bonus_results.md`, `bash ./sim/run_bonus_acceptance.sh`, S=512,D=16 PASS, cycles 780928, RD_BYTES 557056, WR_BYTES 16384, FP32 MaxE 0.003906. |
 | 4 | Padding mask | Completed | Adds `VALID_LEN` control and masks invalid tokens while preserving causal behavior. Invalid query rows are zeroed. | `reports/bonus_results.md`, full-size S=256,D=64 padding cases: VALID_LEN=128 PASS, cycles 155880, FP32 MaxE 0.003906; VALID_LEN=1 PASS, cycles 39555, FP32 MaxE 0.000000. |
 | 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E acceptance runs Q8.8, Q6.10, and Q4.12 on the same S=256,D=64 shape. This is not a runtime-selectable format register. | `reports/bonus_results.md`, full-size Q8.8 MaxE 0.003906, Q6.10 MaxE 0.000977, Q4.12 MaxE 0.000244; all cycles 269040. |
@@ -36,6 +36,7 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | Bonus full-size random AXI4-Stream | `sim/run_bonus_axis_stream_fullsize.sh` |
 | Bonus task queue smoke | `sim/run_bonus_task_queue_smoke.sh` |
 | Bonus full-size random task queue | `sim/run_bonus_task_queue_fullsize.sh` |
+| Bonus multi-head smoke | `sim/run_bonus_multi_head_smoke.sh` |
 | Bonus dropout smoke and full random-vector check | `sim/run_bonus_dropout_smoke.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
@@ -52,6 +53,7 @@ bash ./sim/run_bonus_axis_stream_smoke.sh
 bash ./sim/run_bonus_axis_stream_fullsize.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
 bash ./sim/run_bonus_task_queue_fullsize.sh
+bash ./sim/run_bonus_multi_head_smoke.sh
 bash ./sim/run_bonus_dropout_smoke.sh
 RUN_FULL=1 bash ./sim/run_bonus_dropout_smoke.sh
 ```
@@ -91,8 +93,9 @@ This bonus branch should claim:
 - Bonus 4: Padding mask.
 - Bonus 5: Other fixed-point formats, specifically compile-time Q6.10 and Q4.12 variants.
 - Bonus 3: Compile-time configurable sequence length, evidenced by S=64 and S=128 top E2E smoke tests.
+- Bonus 2: Sequential multi-head support, evidenced by H=4 and H=8 bitexact smoke tests.
 - Bonus 6: Dropout training mode, evidenced by deterministic seeded-mask smoke and full-size random-vector checks.
 - Bonus 8: AXI4-Stream data interface, evidenced by stream-wrapper smoke and full-size random-vector tests.
 - Bonus 9: Lightweight DMA/task queue, evidenced by small and full-size two-task queued top E2E tests.
 
-It should not claim Bonus 1, 2, or 7 yet.
+It should not claim Bonus 1 or 7 yet.

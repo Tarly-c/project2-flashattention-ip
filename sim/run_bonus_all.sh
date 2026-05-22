@@ -19,6 +19,9 @@ bash ./sim/run_bonus_axis_stream_smoke.sh
 echo "=== integrated bonus: task queue smoke ==="
 bash ./sim/run_bonus_task_queue_smoke.sh
 
+echo "=== integrated bonus: multi-head smoke ==="
+bash ./sim/run_bonus_multi_head_smoke.sh
+
 echo "=== integrated bonus: dropout smoke ==="
 bash ./sim/run_bonus_dropout_smoke.sh
 

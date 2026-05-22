@@ -8,6 +8,7 @@ This is the independent bonus version built on top of the optimized baseline. Th
 
 | # | Item | Implementation |
 |---:|---|---|
+| 2 | Multi-head support | Sequential head execution with `HEAD_COUNT` and `HEAD_STRIDE_BYTES`. |
 | 3 | Longer/configurable sequence | Parametric `S_LEN` tests, including S=64, S=128, and S=512 evidence. |
 | 4 | Padding mask | `VALID_LEN` register masks invalid keys and zeroes invalid query rows. |
 | 5 | Other fixed-point formats | Compile-time Q6.10 and Q4.12 test/checker variants. |
@@ -50,6 +51,7 @@ The full-size tests are much slower under Icarus/VVP, so the quick integrated sc
 
 | Feature | Full-size evidence |
 |---|---|
+| Multi-head | H=4 and H=8 small bitexact smoke PASS; full-size H=4 not rerun yet because it is a slow sequential-head simulation. |
 | Baseline-shaped Q8.8 reference | S=256,D=64 PASS, FP32 MaxE 0.003906 in bonus acceptance script. |
 | Padding mask | S=256,D=64,VALID_LEN=128 PASS, FP32 MaxE 0.003906. |
 | Q6.10/Q4.12 | S=256,D=64 PASS, FP32 MaxE 0.000977 / 0.000244. |
