@@ -1,18 +1,17 @@
 `timescale 1ns/1ps
 
 module tb_flash_attn_axis_top_smoke;
-    localparam int S_LEN = 8;
-    localparam int D_MODEL = 8;
-    localparam int BK = 4;
-    localparam int BQ = 4;
-    localparam int DATA_W = 16;
-    localparam int ACC_W = 48;
-    localparam int FRAC_W = 8;
-    localparam int SOFTMAX_FRAC = 16;
+    parameter int S_LEN = 8;
+    parameter int D_MODEL = 8;
+    parameter int BK = 4;
+    parameter int BQ = 4;
+    parameter int DATA_W = 16;
+    parameter int ACC_W = 48;
+    parameter int FRAC_W = 8;
+    parameter int SOFTMAX_FRAC = 16;
+    parameter int SCALE_Q8_8 = 91;
+    parameter int TIMEOUT_CYCLES = 200000;
     localparam int NUM_ELEMS = S_LEN * D_MODEL;
-    localparam int KV_TILES = 3;
-    localparam int SCALE_Q8_8 = 91;
-    localparam int TIMEOUT_CYCLES = 200000;
 
     logic clk;
     logic rst_n;
@@ -44,8 +43,15 @@ module tb_flash_attn_axis_top_smoke;
     int o_count;
     int wait_cycles;
     bit saw_busy;
+    int use_vector_files;
     string out_hex_path;
+    string q_hex_path;
+    string k_hex_path;
+    string v_hex_path;
     logic [15:0] o_mem [0:NUM_ELEMS-1];
+    logic [15:0] q_vec_mem [0:NUM_ELEMS-1];
+    logic [15:0] k_vec_mem [0:NUM_ELEMS-1];
+    logic [15:0] v_vec_mem [0:NUM_ELEMS-1];
 
     flash_attn_axis_top #(
         .S_LEN(S_LEN),
@@ -87,30 +93,84 @@ module tb_flash_attn_axis_top_smoke;
 
     function automatic int signed q_value(input int in_row, input int in_col);
         begin
-            q_value = ((((in_row * 3 + in_col * 5 + 7) % 17) - 8) <<< 4);
+            if (use_vector_files != 0) begin
+                q_value = $signed(q_vec_mem[in_row * D_MODEL + in_col]);
+            end else begin
+                q_value = ((((in_row * 3 + in_col * 5 + 7) % 17) - 8) <<< 4);
+            end
         end
     endfunction
 
     function automatic int signed k_value(input int key_row, input int in_col);
         begin
-            k_value = ((((key_row * 5 + in_col * 7 + 11) % 19) - 9) <<< 4);
+            if (use_vector_files != 0) begin
+                k_value = $signed(k_vec_mem[key_row * D_MODEL + in_col]);
+            end else begin
+                k_value = ((((key_row * 5 + in_col * 7 + 11) % 19) - 9) <<< 4);
+            end
         end
     endfunction
 
     function automatic int signed v_value(input int key_row, input int in_col);
         begin
-            v_value = ((((key_row * 7 + in_col * 3 + 5) % 23) - 11) <<< 3);
+            if (use_vector_files != 0) begin
+                v_value = $signed(v_vec_mem[key_row * D_MODEL + in_col]);
+            end else begin
+                v_value = ((((key_row * 7 + in_col * 3 + 5) % 23) - 11) <<< 3);
+            end
+        end
+    endfunction
+
+    function automatic int expected_kv_tiles;
+        int count;
+        int block_start;
+        int block_end;
+        int tile_start;
+        begin
+            count = 0;
+            for (block_start = 0; block_start < S_LEN; block_start = block_start + BQ) begin
+                block_end = block_start + BQ - 1;
+                if (block_end >= S_LEN) begin
+                    block_end = S_LEN - 1;
+                end
+                for (tile_start = 0; tile_start <= block_end; tile_start = tile_start + BK) begin
+                    count++;
+                end
+            end
+            expected_kv_tiles = count;
         end
     endfunction
 
     function automatic int kv_tile_start(input int tile_index);
+        int count;
+        int block_start;
+        int block_end;
+        int tile_start;
         begin
-            case (tile_index)
-                0: kv_tile_start = 0;
-                1: kv_tile_start = 0;
-                2: kv_tile_start = 4;
-                default: kv_tile_start = 0;
-            endcase
+            count = 0;
+            kv_tile_start = 0;
+            for (block_start = 0; block_start < S_LEN; block_start = block_start + BQ) begin
+                block_end = block_start + BQ - 1;
+                if (block_end >= S_LEN) begin
+                    block_end = S_LEN - 1;
+                end
+                for (tile_start = 0; tile_start <= block_end; tile_start = tile_start + BK) begin
+                    if (count == tile_index) begin
+                        kv_tile_start = tile_start;
+                    end
+                    count++;
+                end
+            end
+        end
+    endfunction
+
+    function automatic int kv_tile_len(input int tile_start);
+        begin
+            if ((tile_start + BK) > S_LEN) begin
+                kv_tile_len = S_LEN - tile_start;
+            end else begin
+                kv_tile_len = BK;
+            end
         end
     endfunction
 
@@ -136,13 +196,15 @@ module tb_flash_attn_axis_top_smoke;
         s_axis_q_tdata = q_value(q_sent / D_MODEL, q_sent % D_MODEL);
         s_axis_q_tlast = ((q_sent % D_MODEL) == D_MODEL - 1);
 
-        s_axis_kv_tvalid = (kv_tile_q < KV_TILES);
+        s_axis_kv_tvalid = (kv_tile_q < expected_kv_tiles());
         if (kv_phase_q == 0) begin
             s_axis_kv_tdata = k_value(kv_tile_start(kv_tile_q) + kv_row_q, kv_col_q);
             s_axis_kv_tlast = 1'b0;
         end else begin
             s_axis_kv_tdata = v_value(kv_tile_start(kv_tile_q) + kv_row_q, kv_col_q);
-            s_axis_kv_tlast = (kv_row_q == BK - 1) && (kv_col_q == D_MODEL - 1);
+            s_axis_kv_tlast =
+                (kv_row_q == kv_tile_len(kv_tile_start(kv_tile_q)) - 1) &&
+                (kv_col_q == D_MODEL - 1);
         end
 
         m_axis_o_tready = 1'b1;
@@ -164,7 +226,7 @@ module tb_flash_attn_axis_top_smoke;
             if (s_axis_kv_tvalid && s_axis_kv_tready) begin
                 if (kv_col_q == D_MODEL - 1) begin
                     kv_col_q <= 0;
-                    if (kv_row_q == BK - 1) begin
+                    if (kv_row_q == kv_tile_len(kv_tile_start(kv_tile_q)) - 1) begin
                         kv_row_q <= 0;
                         if (kv_phase_q == 0) begin
                             kv_phase_q <= 1;
@@ -196,9 +258,30 @@ module tb_flash_attn_axis_top_smoke;
     end
 
     initial begin
+        use_vector_files = 0;
         out_hex_path = "sim_build/tb_flash_attn_axis_top_o.hex";
         if (!$value$plusargs("OUT_HEX=%s", out_hex_path)) begin
             out_hex_path = "sim_build/tb_flash_attn_axis_top_o.hex";
+        end
+        if (!$value$plusargs("USE_VECTOR_FILES=%d", use_vector_files)) begin
+            use_vector_files = 0;
+        end
+        if (use_vector_files != 0) begin
+            if (!$value$plusargs("Q_HEX=%s", q_hex_path)) begin
+                $display("FAIL +USE_VECTOR_FILES=1 requires +Q_HEX=<path>");
+                $fatal(1);
+            end
+            if (!$value$plusargs("K_HEX=%s", k_hex_path)) begin
+                $display("FAIL +USE_VECTOR_FILES=1 requires +K_HEX=<path>");
+                $fatal(1);
+            end
+            if (!$value$plusargs("V_HEX=%s", v_hex_path)) begin
+                $display("FAIL +USE_VECTOR_FILES=1 requires +V_HEX=<path>");
+                $fatal(1);
+            end
+            $readmemh(q_hex_path, q_vec_mem);
+            $readmemh(k_hex_path, k_vec_mem);
+            $readmemh(v_hex_path, v_vec_mem);
         end
 
         clk = 1'b0;
@@ -240,8 +323,8 @@ module tb_flash_attn_axis_top_smoke;
             $display("FAIL q stream sent=%0d expected=%0d", q_sent, NUM_ELEMS);
             $fatal(1);
         end
-        if (kv_tile_q != KV_TILES) begin
-            $display("FAIL kv tiles sent=%0d expected=%0d", kv_tile_q, KV_TILES);
+        if (kv_tile_q != expected_kv_tiles()) begin
+            $display("FAIL kv tiles sent=%0d expected=%0d", kv_tile_q, expected_kv_tiles());
             $fatal(1);
         end
         if (o_count != NUM_ELEMS) begin

@@ -1,6 +1,6 @@
 # Optional Bonus Completion Matrix
 
-Branch: `codex-bonus-dropout`
+Branch: `codex-bonus-integrated`
 
 This report answers the submission requirement: optional bonus items must be listed one by one, with completion status and evidence by result, log summary, or report reference.
 
@@ -17,9 +17,9 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | 5 | Other fixed-point formats | Completed for compile-time Q6.10 and Q4.12 modes | Adds checker/test support for `FRAC_W=10` and `FRAC_W=12`; top E2E acceptance runs Q8.8, Q6.10, and Q4.12 on the same S=256,D=64 shape. This is not a runtime-selectable format register. | `reports/bonus_results.md`, full-size Q8.8 MaxE 0.003906, Q6.10 MaxE 0.000977, Q4.12 MaxE 0.000244; all cycles 269040. |
 | 6 | Dropout training mode | Completed as deterministic training dropout | Adds post-softmax dropout before the V accumulator, with AXI-Lite registers for enable, threshold, seed, and inverted scale. The mask is reproducible from `(query_index, key_index, seed)`. | `reports/bonus_results.md`, `bash ./sim/run_bonus_dropout_smoke.sh`, small bitexact PASS with mask kept/dropped 30/6; `RUN_FULL=1 bash ./sim/run_bonus_dropout_smoke.sh`, S=256,D=64 random-vector PASS, cycles 269041, FP32 dropout MaxE 0.042969. |
 | 7 | INT8/FP8 or lower precision exploration | Not completed | No block quantization, FP8, or INT8 scaling datapath has been added. | No source changes claim this item. |
-| 8 | AXI4-Stream interface | Completed as an additional stream wrapper | Adds `flash_attn_axis_top`, a separate AXI4-Stream wrapper around `flash_core`. Q rows and K/V tiles are accepted by streams, and O rows are emitted by stream. The original AXI4-Lite + AXI master/DMA top remains available. | `reports/bonus_results.md`, `bash ./sim/run_bonus_axis_stream_smoke.sh`, S=8,D=8 PASS, FP32 MaxE 0.003906. |
-| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256. |
-| 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this bonus branch only claims padding mask and fixed-point-format bonus work. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
+| 8 | AXI4-Stream interface | Completed as an additional stream wrapper | Adds `flash_attn_axis_top`, a separate AXI4-Stream wrapper around `flash_core`. Q rows and K/V tiles are accepted by streams, and O rows are emitted by stream. The original AXI4-Lite + AXI master/DMA top remains available. | `reports/bonus_results.md`, `bash ./sim/run_bonus_axis_stream_smoke.sh`, S=8,D=8 PASS, FP32 MaxE 0.003906; `bash ./sim/run_bonus_axis_stream_fullsize.sh`, S=256,D=64 random-vector PASS, wait_cycles 480721, FP32 MaxE 0.058594. |
+| 9 | DMA/task queue | Completed as a lightweight chained-task mode | Adds `TASK_COUNT` and `TASK_STRIDE_BYTES` registers. One START launches multiple back-to-back attention tasks; Q/K/V/O bases advance by the configured task stride, and DONE is reported after the last task drains. | `reports/bonus_results.md`, `bash ./sim/run_bonus_task_queue_smoke.sh`, TASK_COUNT=2 PASS, cycles 887, RD_BYTES 1024, WR_BYTES 256; `bash ./sim/run_bonus_task_queue_fullsize.sh`, S=256,D=64,TASK_COUNT=2 random-vector PASS, cycles 538083, RD_BYTES 1179648, WR_BYTES 65536, FP32 MaxE 0.058594 per task. |
+| 10 | Other optimization | Not claimed as a bonus item | Baseline performance optimizations exist on the baseline branch, but this integrated bonus branch claims Bonus #3, #4, #5, #6, #8, and #9. | Baseline evidence remains in prior reports/commits; not counted as a separate optional bonus here. |
 
 ## Evidence Index
 
@@ -33,7 +33,9 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 | Bonus configurable S smoke | `sim/run_bonus_sequence_smoke.sh` |
 | Bonus acceptance-scale checks | `sim/run_bonus_acceptance.sh` |
 | Bonus AXI4-Stream smoke | `sim/run_bonus_axis_stream_smoke.sh` |
+| Bonus full-size random AXI4-Stream | `sim/run_bonus_axis_stream_fullsize.sh` |
 | Bonus task queue smoke | `sim/run_bonus_task_queue_smoke.sh` |
+| Bonus full-size random task queue | `sim/run_bonus_task_queue_fullsize.sh` |
 | Bonus dropout smoke and full random-vector check | `sim/run_bonus_dropout_smoke.sh` |
 | Configurable fixed-point checker | `model/check_top_e2e_output.py` |
 | Parametric top E2E testbench | `tb/sv/tb_flash_attn_top_e2e_smoke.sv` |
@@ -41,17 +43,20 @@ Raw simulator logs and generated outputs under `sim_build/` are intentionally no
 ## Commands Used For Current Evidence
 
 ```bash
+bash ./sim/run_bonus_all.sh
 ./sim/run_top_e2e_smoke.sh
 ./sim/run_top_compile.sh
 bash ./sim/run_bonus_sequence_smoke.sh
 bash ./sim/run_bonus_acceptance.sh
 bash ./sim/run_bonus_axis_stream_smoke.sh
+bash ./sim/run_bonus_axis_stream_fullsize.sh
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 bash ./sim/run_bonus_dropout_smoke.sh
 RUN_FULL=1 bash ./sim/run_bonus_dropout_smoke.sh
 ```
 
-These commands passed locally on 2026-05-20 and 2026-05-22 before this report was committed.
+The integrated quick command `bash ./sim/run_bonus_all.sh` passed locally on this integrated branch on 2026-05-22. The slower full-size commands listed above passed locally across the source bonus branches on 2026-05-20, 2026-05-21, and 2026-05-22 before the integrated report was assembled.
 
 ## Backend/PPA Strategy
 
@@ -75,6 +80,9 @@ Q6.10 and Q4.12 are compile-time fixed-point variants. They need separate simula
 | `1e96e5d` | Adds Q6.10/Q4.12 fixed-point format bonus smoke tests and result summary. |
 | `c9c7fa5` | Fixes committed smoke metrics in the bonus result summary. |
 | `92caef1` | Adds the item-by-item optional bonus evidence matrix. |
+| `0e06225` | Adds the AXI4-Stream wrapper bonus. |
+| `25d7a58` | Adds full-size random AXI4-Stream and task-queue evidence. |
+| `1337513` | Adds dropout bonus implementation and verification evidence. |
 
 ## Current Submission Claim
 
@@ -84,7 +92,7 @@ This bonus branch should claim:
 - Bonus 5: Other fixed-point formats, specifically compile-time Q6.10 and Q4.12 variants.
 - Bonus 3: Compile-time configurable sequence length, evidenced by S=64 and S=128 top E2E smoke tests.
 - Bonus 6: Dropout training mode, evidenced by deterministic seeded-mask smoke and full-size random-vector checks.
-- Bonus 8: AXI4-Stream data interface, evidenced by a stream-wrapper smoke test.
-- Bonus 9: Lightweight DMA/task queue, evidenced by a two-task queued top E2E smoke test.
+- Bonus 8: AXI4-Stream data interface, evidenced by stream-wrapper smoke and full-size random-vector tests.
+- Bonus 9: Lightweight DMA/task queue, evidenced by small and full-size two-task queued top E2E tests.
 
 It should not claim Bonus 1, 2, or 7 yet.

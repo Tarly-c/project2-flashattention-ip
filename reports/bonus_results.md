@@ -1,8 +1,8 @@
 # Bonus Simulation Results
 
-Branch: `codex-bonus-dropout`
+Branch: `codex-bonus-integrated`
 
-This file records tracked simulation evidence for the independent bonus branch. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
+This file records tracked simulation evidence for the independent integrated bonus branch containing Bonus #3/#4/#5/#6/#8/#9. Raw simulator outputs under `sim_build/` remain ignored by Git, so this summary is committed with the source and scripts.
 
 For the item-by-item optional bonus checklist, see `reports/bonus_completion_matrix.md`.
 
@@ -28,6 +28,23 @@ For the item-by-item optional bonus checklist, see `reports/bonus_completion_mat
 - `0x68 DROPOUT_SCALE` is a read/write AXI-Lite register. bits `[15:0]` hold the Q8.8 inverted dropout scale.
 
 ## Smoke Results
+
+Integrated quick-regression command:
+
+```bash
+bash ./sim/run_bonus_all.sh
+```
+
+Summary from the local integrated run on 2026-05-22:
+
+| Case | Result | Notes |
+|---|---|---|
+| Compile | PASS | `flash_attn_top` compiles. |
+| Top E2E smoke | PASS | Includes AXI-Lite control, padding, Q6.10/Q4.12, and medium smoke cases. |
+| Configurable sequence smoke | PASS | S=64 and S=128. |
+| AXI4-Stream smoke | PASS | S=8,D=8 stream wrapper. |
+| Task queue smoke | PASS | S=8,D=8,TASK_COUNT=2. |
+| Dropout smoke | PASS | Small bitexact and S=32,D=16 dropout checks. |
 
 Command:
 
@@ -94,15 +111,19 @@ Command:
 
 ```bash
 bash ./sim/run_bonus_task_queue_smoke.sh
+bash ./sim/run_bonus_task_queue_fullsize.sh
 ```
 
-Summary from the local run on 2026-05-20:
+Summary from the local runs on 2026-05-20 and 2026-05-21:
 
-| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES |
-|---|---:|---|---|---:|---:|---:|
-| Two-task queued execution | S=8, D=8, BK=4, BQ=4 | TASK_COUNT=2, TASK_STRIDE_BYTES=128 | PASS | 887 | 1024 | 256 |
+| Case | Shape | Config | Result | Cycles | RD_BYTES | WR_BYTES | FP32 MAE | FP32 MaxE |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| Two-task queued execution | S=8, D=8, BK=4, BQ=4 | TASK_COUNT=2, TASK_STRIDE_BYTES=128 | PASS | 887 | 1024 | 256 | n/a | n/a |
+| Full-size random-vector queued execution | S=256, D=64, BK=16, BQ=16 | TASK_COUNT=2, TASK_STRIDE_BYTES=32768 | PASS | 538083 | 1179648 | 65536 | 0.000125 per task | 0.058594 per task |
 
-This supports Bonus 9 as a lightweight chained-task mode. The testbench writes one START command and verifies that two output tensor regions are produced before DONE is observed.
+This supports Bonus 9 as a lightweight chained-task mode. The testbench writes one START command and verifies that two output tensor regions are produced before DONE is observed. The full-size random-vector run splits the combined output into task 0 and task 1 tensors and checks both against the FP32 golden thresholds `MAE <= 0.03` and `MaxE <= 0.10`.
+
+The full-size task-queue testbench allocates non-overlapping Q/K/V/O memory regions large enough for all queued tasks before applying each per-task stride. This prevents test memory aliasing between the second Q tensor and the first K tensor.
 
 ## AXI4-Stream Interface Results
 
@@ -110,13 +131,15 @@ Command:
 
 ```bash
 bash ./sim/run_bonus_axis_stream_smoke.sh
+bash ./sim/run_bonus_axis_stream_fullsize.sh
 ```
 
-Summary from the local run on 2026-05-20:
+Summary from the local runs on 2026-05-20 and 2026-05-21:
 
 | Case | Shape | Result | Wait cycles | FP32 MAE | FP32 MaxE |
 |---|---:|---|---:|---:|---:|
 | AXI4-Stream smoke | S=8, D=8, BK=4, BQ=4 | PASS | 563 | 0.001770 | 0.003906 |
+| AXI4-Stream full random-vector check | S=256, D=64, BK=16, BQ=16 | PASS | 480721 | 0.000125 | 0.058594 |
 
 The AXI4-Stream wrapper stores only the current Q row, current K/V tile, and current O row. The original AXI4-Lite + AXI master/DMA top remains unchanged.
 

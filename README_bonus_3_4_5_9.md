@@ -1,8 +1,8 @@
-# FlashAttention IP Bonus Branch: #3, #4, #5, #9
+# FlashAttention IP Bonus Notes: #3, #4, #5, #9
 
-Branch: `codex-bonus-3-4-5-9-stable`
+Branch: `codex-bonus-integrated`
 
-This branch is an independent bonus version based on the optimized baseline branch. It preserves the baseline AXI4-Lite + AXI master/DMA execution path while adding four optional bonus features:
+This integrated bonus branch preserves the baseline AXI4-Lite + AXI master/DMA execution path while including these optional bonus features:
 
 - Bonus #3: compile-time configurable / longer sequence length evidence.
 - Bonus #4: padding mask through `VALID_LEN`.

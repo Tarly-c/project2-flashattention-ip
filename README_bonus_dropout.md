@@ -1,8 +1,8 @@
 # FlashAttention IP Bonus Branch: Dropout Training Mode
 
-Branch: `codex-bonus-dropout`
+Branch: `codex-bonus-integrated`
 
-This branch adds Bonus #6 on top of the integrated bonus work: deterministic training-mode dropout after softmax and before the V accumulator update. Dropout is disabled by default, so baseline and non-dropout bonus behavior is preserved unless the new registers are programmed.
+This integrated bonus branch includes Bonus #6: deterministic training-mode dropout after softmax and before the V accumulator update. Dropout is disabled by default, so baseline and non-dropout bonus behavior is preserved unless the new registers are programmed.
 
 ## Registers
 

@@ -1,8 +1,8 @@
 # FlashAttention IP Bonus Branch: AXI4-Stream Interface
 
-Branch: `codex-bonus-axi-stream`
+Branch: `codex-bonus-integrated`
 
-This branch extends the stable bonus branch `codex-bonus-3-4-5-9-stable` with Bonus #8: an AXI4-Stream data interface. The original AXI4-Lite + AXI master/DMA top remains available as `flash_attn_top`; the stream version is provided as an additional wrapper, not as a replacement.
+This integrated bonus branch includes Bonus #8: an AXI4-Stream data interface. The original AXI4-Lite + AXI master/DMA top remains available as `flash_attn_top`; the stream version is provided as an additional wrapper, not as a replacement.
 
 ## Added Module
 
@@ -11,6 +11,7 @@ This branch extends the stable bonus branch `codex-bonus-3-4-5-9-stable` with Bo
 | `rtl/top/flash_attn_axis_top.sv` | AXI4-Stream wrapper around `flash_core`. |
 | `tb/sv/tb_flash_attn_axis_top_smoke.sv` | Stream-interface smoke testbench. |
 | `sim/run_bonus_axis_stream_smoke.sh` | Compile, simulate, and check the stream wrapper output. |
+| `sim/run_bonus_axis_stream_fullsize.sh` | Full-size random-vector AXI4-Stream acceptance check. |
 
 ## Interface Shape
 
@@ -26,7 +27,7 @@ The wrapper caches only the current Q row, current K/V tile, and current O row. 
 
 ## Stream Ordering Contract
 
-The stream producer must provide Q rows and K/V tiles in the order requested internally by `flash_core`. For the smoke configuration `S=8,D=8,BK=4,BQ=4`, the K/V tile sequence is:
+The stream producer must provide Q rows and K/V tiles in the order requested internally by `flash_core`. The testbench derives the expected K/V tile sequence from `S_LEN`, `BK`, and `BQ`. For the smoke configuration `S=8,D=8,BK=4,BQ=4`, the sequence is:
 
 ```text
 tile_start = 0
@@ -42,13 +43,15 @@ Run:
 
 ```bash
 bash ./sim/run_bonus_axis_stream_smoke.sh
+bash ./sim/run_bonus_axis_stream_fullsize.sh
 ```
 
-Local result on 2026-05-20:
+Local results on 2026-05-20 and 2026-05-21:
 
 | Case | Shape | Result | Wait cycles | FP32 MAE | FP32 MaxE |
 |---|---:|---|---:|---:|---:|
 | AXI4-Stream smoke | S=8,D=8,BK=4,BQ=4 | PASS | 563 | 0.001770 | 0.003906 |
+| AXI4-Stream full random-vector check | S=256,D=64,BK=16,BQ=16 | PASS | 480721 | 0.000125 | 0.058594 |
 
 The test also checks:
 
