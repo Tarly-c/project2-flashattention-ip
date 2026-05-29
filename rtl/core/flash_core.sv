@@ -10,7 +10,10 @@ module flash_core #(
     parameter int BQ              = 1,
     parameter int USE_DOT_TREE    = 0,
     parameter int USE_CAUSAL_SKIP = 0,
-    parameter int SOFTMAX_FRAC    = FRAC_W
+    parameter int SOFTMAX_FRAC    = FRAC_W,
+    parameter int STATIC_SCALE_MODE = 0,
+    parameter int STATIC_SCALE_Q8_8 = 32,
+    parameter int ENABLE_DROPOUT    = 1
 ) (
     input  logic clk,
     input  logic rst_n,
@@ -121,6 +124,7 @@ module flash_core #(
     logic             tile_last_for_block;
     logic             score_should_skip;
 
+    wire signed [31:0] scale_eff;
     logic signed [SCALE_PROD_W-1:0] scaled_product;
     logic signed [SCALE_PROD_W-1:0] legacy_scaled_product;
     logic signed [ACC_W-1:0] scaled_score;
@@ -221,6 +225,14 @@ module flash_core #(
         end
     endgenerate
 
+    generate
+        if (STATIC_SCALE_MODE != 0) begin : gen_static_scale
+            assign scale_eff = STATIC_SCALE_Q8_8;
+        end else begin : gen_runtime_scale
+            assign scale_eff = scale;
+        end
+    endgenerate
+
     dot_product_engine #(
         .D_MODEL(D_MODEL),
         .DATA_W(DATA_W),
@@ -313,16 +325,24 @@ module flash_core #(
         ({1'b0, current_q_row} >= valid_len_clamped) ||
         ((USE_CAUSAL_SKIP != 0) && causal_en && (current_key_index > current_q_row));
 
-    assign legacy_scaled_product = (dot_value >>> FRAC_W) * scale;
-    assign scaled_product = dot_value * scale;
+    assign legacy_scaled_product = (dot_value >>> FRAC_W) * scale_eff;
+    assign scaled_product = dot_value * scale_eff;
     assign scaled_score = (SOFTMAX_FRAC == FRAC_W) ?
                           (legacy_scaled_product >>> FRAC_W) :
                           (scaled_product >>> SCALE_SHIFT);
-    assign dropout_rand = dropout_rand16(current_q_row, current_key_index, dropout_seed);
-    assign dropout_keep = !dropout_en || (dropout_rand >= dropout_threshold);
-    assign acc_new_weight = dropout_en ?
-                            dropout_weight(new_weight, dropout_keep, dropout_scale_q8_8) :
-                            new_weight;
+    generate
+        if (ENABLE_DROPOUT != 0) begin : gen_dropout_path
+            assign dropout_rand = dropout_rand16(current_q_row, current_key_index, dropout_seed);
+            assign dropout_keep = !dropout_en || (dropout_rand >= dropout_threshold);
+            assign acc_new_weight = dropout_en ?
+                                    dropout_weight(new_weight, dropout_keep, dropout_scale_q8_8) :
+                                    new_weight;
+        end else begin : gen_no_dropout_path
+            assign dropout_rand = '0;
+            assign dropout_keep = 1'b1;
+            assign acc_new_weight = new_weight;
+        end
+    endgenerate
 
     always_comb begin
         busy  = (state_q != ST_IDLE) && (state_q != ST_DONE);
